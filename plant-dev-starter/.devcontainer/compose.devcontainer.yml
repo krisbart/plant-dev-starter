@@ -1,0 +1,17 @@
+# Adds the "workspace" container used by VS Code Dev Containers.
+# Paths are relative to this file, so ".." is the repository root.
+services:
+  workspace:
+    image: mcr.microsoft.com/devcontainers/base:ubuntu
+    command: sleep infinity
+    volumes:
+      - ..:/workspace:cached
+    environment:
+      ConnectionStrings__Plant: "Server=db,1433;Database=Plant;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      Mqtt__Host: mqtt
+      API_URL: http://localhost:5000
+    depends_on:
+      db:
+        condition: service_healthy
+      mqtt:
+        condition: service_healthy

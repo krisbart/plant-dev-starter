@@ -1,0 +1,12 @@
+# Apply everything:  kubectl apply -k k8s
+# (Create the SQL secret first; see README "Kubernetes".)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: plant-dev
+resources:
+  - namespace.yaml
+  - sqlserver.yaml
+  - mosquitto.yaml
+  - api.yaml
+  - simulator.yaml
+  - web.yaml

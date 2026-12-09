@@ -1,0 +1,38 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Use inside the dev container (or on your machine with SQL/MQTT from Compose).
+      "name": "API: launch (local / dev container)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-api",
+      "program": "${workspaceFolder}/src/Api/bin/Debug/net10.0/PlantApi.dll",
+      "cwd": "${workspaceFolder}/src/Api",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5000"
+      },
+      "console": "integratedTerminal"
+    },
+    {
+      // Attach to the api container started by `docker compose up` (dev override).
+      // Pick the PlantApi process (the one running PlantApi.dll, not "dotnet watch").
+      "name": "API: attach to Compose container",
+      "type": "coreclr",
+      "request": "attach",
+      "processId": "${command:pickRemoteProcess}",
+      "pipeTransport": {
+        "pipeProgram": "docker",
+        "pipeArgs": ["compose", "exec", "-T", "api"],
+        "debuggerPath": "/vsdbg/vsdbg",
+        "pipeCwd": "${workspaceFolder}",
+        "quoteArgs": false
+      },
+      "sourceFileMap": {
+        "/src": "${workspaceFolder}"
+      },
+      "justMyCode": true
+    }
+  ]
+}

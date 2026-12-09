@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Api/PlantApi.csproj" />
+    <Project Path="src/Simulator/PlantSimulator.csproj" />
+  </Folder>
+</Solution>

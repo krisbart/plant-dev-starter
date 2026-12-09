@@ -1,0 +1,31 @@
+{
+  // Full toolchain in a container: .NET 10 SDK + Node 22, with SQL Server, MQTT and the
+  // simulator running beside it. Run the API and web app here and debug with F5.
+  "name": "Plant dev",
+  "dockerComposeFile": ["../compose.yaml", "compose.devcontainer.yml"],
+  "service": "workspace",
+  "runServices": ["workspace", "db", "mqtt", "simulator"],
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "stopCompose",
+  "features": {
+    "ghcr.io/devcontainers/features/dotnet:2": { "version": "10.0" },
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+  },
+  "forwardPorts": [5000, 5173],
+  "portsAttributes": {
+    "5000": { "label": "API" },
+    "5173": { "label": "Web (Vite)" }
+  },
+  "postCreateCommand": "dotnet restore PlantDev.slnx && cd web && npm ci",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csdevkit",
+        "ms-azuretools.vscode-docker",
+        "ms-mssql.mssql",
+        "dbaeumer.vscode-eslint"
+      ]
+    }
+  }
+}

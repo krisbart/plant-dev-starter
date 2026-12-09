@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: simulator
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: simulator }
+  template:
+    metadata:
+      labels: { app: simulator }
+    spec:
+      containers:
+        - name: simulator
+          image: plant-simulator:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MQTT_HOST
+              value: mqtt
+            - name: MACHINES
+              value: press-01,welder-02,blanker-03
+            - name: INTERVAL_SECONDS
+              value: "2"
+          resources:
+            requests: { memory: "64Mi", cpu: "50m" }
+            limits: { memory: "256Mi" }

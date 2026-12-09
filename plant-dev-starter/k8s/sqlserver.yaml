@@ -1,0 +1,60 @@
+# Single SQL Server instance for practice. Expects a secret named "sql" with key "sa-password".
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sqldata
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: db }
+  template:
+    metadata:
+      labels: { app: db }
+    spec:
+      securityContext:
+        fsGroup: 10001
+      containers:
+        - name: mssql
+          image: mcr.microsoft.com/mssql/server:2022-latest
+          ports:
+            - containerPort: 1433
+          env:
+            - name: ACCEPT_EULA
+              value: "Y"
+            - name: MSSQL_PID
+              value: Developer
+            - name: MSSQL_SA_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: sql, key: sa-password }
+          volumeMounts:
+            - name: data
+              mountPath: /var/opt/mssql
+          resources:
+            requests: { memory: "2Gi", cpu: "500m" }
+            limits: { memory: "3Gi" }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: sqldata
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+spec:
+  selector: { app: db }
+  ports:
+    - port: 1433
+      targetPort: 1433

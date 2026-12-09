@@ -1,0 +1,35 @@
+# Developer overrides, loaded automatically by `docker compose up`.
+#   api : dotnet watch (hot reload) + vsdbg for attaching a debugger
+#   web : Vite dev server with hot module reload on http://localhost:5173
+# Requires Docker Compose 2.24+ (for the !override tag).
+services:
+  api:
+    build:
+      target: dev
+    image: plant-api:devloop
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+    volumes:
+      - ./src/Api:/src/src/Api
+      - ./Directory.Build.props:/src/Directory.Build.props:ro
+      # Keep build output inside the container so host and container builds don't collide.
+      - /src/src/Api/bin
+      - /src/src/Api/obj
+      - nuget-cache:/root/.nuget/packages
+
+  web:
+    build:
+      target: dev
+    image: plant-web:devloop
+    environment:
+      API_URL: http://api:8080
+      CHOKIDAR_USEPOLLING: "true"
+    ports: !override
+      - "${VITE_PORT:-5173}:5173"
+    volumes:
+      - ./web:/app
+      # Keep the container's node_modules (Linux builds) instead of the host's.
+      - /app/node_modules
+
+volumes:
+  nuget-cache:

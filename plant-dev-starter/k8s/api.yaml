@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+data:
+  ASPNETCORE_ENVIRONMENT: Production
+  Mqtt__Host: mqtt
+  Mqtt__Port: "1883"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  replicas: 1   # Exercise: scale to 2 and think about duplicate MQTT ingestion (shared subscriptions).
+  selector:
+    matchLabels: { app: api }
+  template:
+    metadata:
+      labels: { app: api }
+    spec:
+      containers:
+        - name: api
+          image: plant-api:dev          # built locally; see README for loading it into kind/minikube
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef: { name: api-config }
+          env:
+            - name: SA_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: sql, key: sa-password }
+            - name: ConnectionStrings__Plant
+              value: "Server=db,1433;Database=Plant;User Id=sa;Password=$(SA_PASSWORD);TrustServerCertificate=True"
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 8080 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 8080 }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests: { memory: "128Mi", cpu: "100m" }
+            limits: { memory: "512Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector: { app: api }
+  ports:
+    - port: 8080
+      targetPort: 8080

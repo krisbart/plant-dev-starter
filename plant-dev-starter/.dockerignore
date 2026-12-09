@@ -1,0 +1,12 @@
+# Applies to builds whose context is the repo root (api, simulator).
+**/bin
+**/obj
+**/node_modules
+web/
+k8s/
+.git
+.github
+.vscode
+.devcontainer
+.env
+*.md
