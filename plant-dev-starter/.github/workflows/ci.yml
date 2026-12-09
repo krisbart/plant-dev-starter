@@ -15,7 +15,7 @@ jobs:
           dotnet-version: "10.0.x"
       - run: dotnet restore PlantDev.slnx
       - run: dotnet build PlantDev.slnx --no-restore -c Release
-      # Exercise: add a test project and run `dotnet test` here.
+      - run: dotnet test --solution PlantDev.slnx --no-build -c Release
 
   web:
     runs-on: ubuntu-latest
