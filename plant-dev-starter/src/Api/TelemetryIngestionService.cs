@@ -37,38 +37,8 @@ public sealed class TelemetryIngestionService(
         var factory = new MqttFactory();
         using var client = factory.CreateMqttClient();
 
-        client.ApplicationMessageReceivedAsync += async e =>
-        {
-            var topic = e.ApplicationMessage.Topic;
-            try
-            {
-                var message = JsonSerializer.Deserialize<TelemetryMessage>(
-                    e.ApplicationMessage.ConvertPayloadToString(), JsonOptions);
-                if (message is null || string.IsNullOrWhiteSpace(message.MachineId))
-                {
-                    logger.LogWarning("Ignored empty or invalid message on {Topic}", topic);
-                    logger.LogWarning("Ignored empty or invalid message on {Topic}", topic);
-                    return;
-                }
-
-                using var scope = scopeFactory.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<PlantDbContext>();
-                db.Telemetry.Add(new TelemetryReading
-                {
-                    MachineId = message.MachineId,
-                    TemperatureC = message.TemperatureC,
-                    SpindleRpm = message.SpindleRpm,
-                    PartsProduced = message.PartsProduced,
-                    Timestamp = message.Timestamp,
-                    ReceivedAt = DateTimeOffset.UtcNow,
-                });
-                await db.SaveChangesAsync(stoppingToken);
-            }
-            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
-            {
-                logger.LogWarning(ex, "Failed to store message from {Topic}", topic);
-            }
-        };
+        client.ApplicationMessageReceivedAsync += e =>
+            HandleMessageAsync(e.ApplicationMessage.Topic, e.ApplicationMessage.ConvertPayloadToString(), stoppingToken);
 
         var clientOptions = new MqttClientOptionsBuilder()
             .WithTcpServer(settings.Host, settings.Port)
@@ -105,6 +75,39 @@ public sealed class TelemetryIngestionService(
         catch (OperationCanceledException)
         {
             // Normal shutdown.
+        }
+    }
+
+    /// <summary>
+    /// Parses one telemetry payload and stores it. Invalid or empty payloads are logged and ignored.
+    /// </summary>
+    public async Task HandleMessageAsync(string topic, string payload, CancellationToken stoppingToken)
+    {
+        try
+        {
+            var message = JsonSerializer.Deserialize<TelemetryMessage>(payload, JsonOptions);
+            if (message is null || string.IsNullOrWhiteSpace(message.MachineId))
+            {
+                logger.LogWarning("Ignored empty or invalid message on {Topic}", topic);
+                return;
+            }
+
+            using var scope = scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<PlantDbContext>();
+            db.Telemetry.Add(new TelemetryReading
+            {
+                MachineId = message.MachineId,
+                TemperatureC = message.TemperatureC,
+                SpindleRpm = message.SpindleRpm,
+                PartsProduced = message.PartsProduced,
+                Timestamp = message.Timestamp,
+                ReceivedAt = DateTimeOffset.UtcNow,
+            });
+            await db.SaveChangesAsync(stoppingToken);
+        }
+        catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Failed to store message from {Topic}", topic);
         }
     }
 }

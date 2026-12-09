@@ -3,4 +3,7 @@
     <Project Path="src/Api/PlantApi.csproj" />
     <Project Path="src/Simulator/PlantSimulator.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PlantApi.Tests/PlantApi.Tests.csproj" />
+  </Folder>
 </Solution>
