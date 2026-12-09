@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { HOT_THRESHOLD_C, countHotMachines, isHot } from './alerts'
 
 type Machine = {
   machineId: string
@@ -55,10 +56,20 @@ export default function App() {
     }
   }, [])
 
+  const hotMachines = countHotMachines(readings)
+
   return (
     <main>
       <header>
-        <h1>Plant telemetry</h1>
+        <div className="title-row">
+          <h1>Plant telemetry</h1>
+          <span
+            className={hotMachines > 0 ? 'badge badge-hot' : 'badge'}
+            title={`Machines whose latest reading is above ${HOT_THRESHOLD_C} °C`}
+          >
+            {hotMachines} hot {hotMachines === 1 ? 'machine' : 'machines'}
+          </span>
+        </div>
         <p className="muted">
           Simulated machines → MQTT → .NET API → SQL Server → this page
           {updatedAt && <> · updated {updatedAt.toLocaleTimeString()}</>}
@@ -102,7 +113,7 @@ export default function App() {
           </thead>
           <tbody>
             {readings.map((r) => (
-              <tr key={r.id}>
+              <tr key={r.id} className={isHot(r.temperatureC) ? 'hot' : undefined}>
                 <td>{new Date(r.timestamp).toLocaleTimeString()}</td>
                 <td>{r.machineId}</td>
                 <td className="num">{r.temperatureC.toFixed(1)}</td>
